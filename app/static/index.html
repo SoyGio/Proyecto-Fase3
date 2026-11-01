@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clasificación de tumores - Proyecto Fase II</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 25px;
+      color: #263238;
+    }
+    .contenedor {
+      max-width: 950px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 3px 15px #00000012;
+    }
+    h1 { color: #164b78; margin-bottom: 8px; }
+    h2 { color: #164b78; margin-top: 28px; }
+    .nota { color: #64748b; }
+    .campos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    button {
+      margin-top: 25px;
+      padding: 12px 22px;
+      background: #164b78;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #resultado {
+      margin-top: 25px;
+      padding: 18px;
+      background: #eef4fa;
+      border-radius: 8px;
+      display: none;
+      line-height: 1.6;
+    }
+    .advertencia {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #8a4b12;
+    }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <h1>Clasificación de tumores</h1>
+    <p class="nota">Proyecto Fase II de inteligencia artificial</p>
+    <p>Ingresa las 30 características de la muestra para obtener una predicción del modelo.</p>
+
+    <form id="formulario">
+      <div id="grupos"></div>
+      <button id="aleatorio" type="button">Generar aleatorio</button>
+      <button id="boton" type="submit">Realizar predicción</button>
+    </form>
+
+    <div id="resultado" role="status" aria-live="polite"></div>
+    <br>
+    <p class="advertencia">
+      <b>Resultado exclusivamente para esta fase II.</b>
+    </p>
+  </main>
+
+  <script>
+    // Mantener exactamente el orden usado en el entrenamiento
+    const variables = [
+      "mean radius", "mean texture", "mean perimeter",
+      "mean area", "mean smoothness", "mean compactness",
+      "mean concavity", "mean concave points", "mean symmetry",
+      "mean fractal dimension", "radius error", "texture error",
+      "perimeter error", "area error", "smoothness error",
+      "compactness error", "concavity error",
+      "concave points error", "symmetry error",
+      "fractal dimension error", "worst radius",
+      "worst texture", "worst perimeter", "worst area",
+      "worst smoothness", "worst compactness",
+      "worst concavity", "worst concave points",
+      "worst symmetry", "worst fractal dimension"
+    ];
+    // Rangos aproximados para las 30 características
+    const rangos = [
+    [6.98, 28.11], [9.71, 39.28], [43.79, 188.5],
+    [143.5, 2501], [0.053, 0.163], [0.019, 0.345],
+    [0, 0.427], [0, 0.201], [0.106, 0.304],
+    [0.05, 0.097], [0.112, 2.873], [0.36, 4.885],
+    [0.757, 21.98], [6.8, 542.2], [0.0017, 0.031],
+    [0.0023, 0.135], [0, 0.396], [0, 0.053],
+    [0.0079, 0.079], [0.0009, 0.03],
+    [7.93, 36.04], [12.02, 49.54], [50.41, 251.2],
+    [185.2, 4254], [0.071, 0.223], [0.027, 1.058],
+    [0, 1.252], [0, 0.291], [0.156, 0.664],
+    [0.055, 0.208]
+    ];
+
+    const grupos = [
+      ["Valores medios", variables.slice(0, 10)],
+      ["Errores de medición", variables.slice(10, 20)],
+      ["Valores más altos", variables.slice(20, 30)]
+    ];
+
+    const contenedor = document.getElementById("grupos");
+
+    grupos.forEach(([titulo, campos], indiceGrupo) => {
+      const seccion = document.createElement("section");
+      const encabezado = document.createElement("h2");
+      encabezado.textContent = titulo;
+      seccion.appendChild(encabezado);
+
+      const cuadrícula = document.createElement("div");
+      cuadrícula.className = "campos";
+
+      campos.forEach((nombre, indice) => {
+        const posicion = indiceGrupo * 10 + indice;
+        const bloque = document.createElement("div");
+
+        const etiqueta = document.createElement("label");
+        etiqueta.htmlFor = "campo-" + posicion;
+        etiqueta.textContent = nombre;
+
+        const entrada = document.createElement("input");
+        entrada.id = "campo-" + posicion;
+        entrada.type = "number";
+        entrada.step = "any";
+        entrada.required = true;
+        entrada.placeholder = "Valor numérico";
+
+        bloque.append(etiqueta, entrada);
+        cuadrícula.appendChild(bloque);
+      });
+
+      seccion.appendChild(cuadrícula);
+      contenedor.appendChild(seccion);
+    });
+
+    document.getElementById("formulario")
+      .addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+
+        const boton = document.getElementById("boton");
+        const resultado = document.getElementById("resultado");
+
+        const valores = variables.map((_, indice) =>
+          Number(document.getElementById("campo-" + indice).value)
+        );
+
+        boton.disabled = true;
+        resultado.style.display = "block";
+        resultado.textContent = "Procesando predicción...";
+
+        try {
+          const respuesta = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ valores })
+          });
+
+          const datos = await respuesta.json();
+
+          if (!respuesta.ok) {
+            throw new Error(JSON.stringify(datos.detail || datos));
+          }
+
+          resultado.textContent =
+            "Clasificación: " + datos.clasificacion +
+            "\nProbabilidad estimada de malignidad: " +
+            (datos.probabilidad_maligno * 100).toFixed(2) + "%" +
+            "\nUmbral utilizado: " + datos.umbral +
+            "\n\n" + datos.advertencia;
+
+          resultado.style.whiteSpace = "pre-line";
+
+        } catch (error) {
+          resultado.textContent =
+            "No se pudo realizar la predicción: " + error.message;
+        } finally {
+          boton.disabled = false;
+        }
+      });
+    // Generar valores aleatorios para completar el formulario
+    document.getElementById("aleatorio").addEventListener("click", () => {
+
+      rangos.forEach(([min, max], indice) => {
+        const valor = min + Math.random() * (max - min);
+        document.getElementById("campo-" + indice).value = valor.toFixed(4);
+     });
+
+      document.getElementById("resultado").style.display = "none";
+    });
+  </script>
+</body>
+</html>
