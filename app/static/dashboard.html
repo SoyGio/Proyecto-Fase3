@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLOps - Centro de operaciones</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #10243a;
+    color: white;
+    padding: 24px 32px;
+}
+
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; color: #cbd5e1; }
+
+main {
+    max-width: 1400px;
+    margin: auto;
+    padding: 24px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+}
+
+.card, section {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+section { margin-top: 20px; }
+
+.label {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.value {
+    font-size: 30px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+.ok { color: #15803d; }
+.alerta { color: #b91c1c; }
+.pendiente { color: #a16207; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th { background: #f8fafc; }
+
+.tabla { overflow-x: auto; }
+
+h2 { font-size: 19px; margin-top: 0; }
+
+small { color: #64748b; }
+
+a { color: #2563eb; }
+
+header a { color: white; }
+
+#hash { overflow-wrap: anywhere; }
+
+.barra {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 8px;
+    margin: 8px 0 16px;
+    overflow: hidden;
+}
+
+.relleno {
+    height: 100%;
+    background: #15803d;
+}
+
+footer {
+    padding: 24px;
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>MLOps | Centro de operaciones</h1>
+    <p>Clasificación de tumores · Proyecto Fase III</p>
+    <p style="margin-top:12px">
+        <a href="/">Predicción</a> |
+        <a href="/docs">Documentación API</a>
+    </p>
+</header>
+
+<main>
+
+<p id="conexion">Conectando con el servicio...</p>
+
+<div class="grid" id="indicadores"></div>
+
+<section>
+    <h2>Estado operativo y SLO</h2>
+    <h3 id="estado">Consultando...</h3>
+    <div id="slo"></div>
+</section>
+
+<section>
+    <h2>Alertas activas</h2>
+    <div id="alertas"></div>
+</section>
+
+
+<section>
+    <h2>Data Drift | Monitorización del modelo</h2>
+
+    <h3 id="drift-estado">Consultando...</h3>
+
+    <div class="grid" id="drift-resumen"></div>
+
+    <p id="drift-muestras"></p>
+
+    <div class="barra" id="drift-distribucion"></div>
+
+    <h3>Variables con mayor desviación</h3>
+
+    <div id="drift-graficas"></div>
+
+    <h3>Acción recomendada</h3>
+
+    <p id="drift-accion"></p>
+
+    <details>
+        <summary>Consultar las 30 variables monitorizadas</summary>
+
+        <div class="tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Variable</th>
+                        <th>PSI</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="drift-tabla"></tbody>
+            </table>
+        </div>
+    </details>
+
+    <p>
+        <small>
+            PSI menor a 0.10: estable.
+            Entre 0.10 y 0.25: moderado.
+            Igual o superior a 0.25: significativo.
+            El drift no implica necesariamente pérdida
+            de rendimiento predictivo.
+        </small>
+    </p>
+</section>
+
+
+<section>
+    <h2>Disponibilidad histórica del servicio</h2>
+
+    <h3 id="disponibilidad-estado">Consultando...</h3>
+
+    <div class="grid" id="disponibilidad-resumen"></div>
+
+    <h3>Distribución de comprobaciones</h3>
+
+    <div class="barra" id="disponibilidad-barra"></div>
+
+    <h3>Últimas 20 comprobaciones</h3>
+
+    <div id="disponibilidad-historial"
+         style="display:flex;gap:4px;flex-wrap:wrap">
+    </div>
+
+    <p>
+        <small>
+            Verde: disponible | Rojo: no disponible
+        </small>
+    </p>
+
+    <p id="disponibilidad-periodo"></p>
+
+    <p>
+        <small>
+            Disponibilidad observada mediante comprobaciones
+            externas cada cinco segundos. No representa un
+            SLA contractual. El historial incluye pruebas
+            de interrupción controlada.
+        </small>
+    </p>
+</section>
+
+<section>
+    <h2>Trazabilidad del modelo</h2>
+    <p>Versión: <strong id="version">—</strong></p>
+    <p>SHA256: <small id="hash">—</small></p>
+    <p>Tiempo de actividad: <strong id="uptime">—</strong></p>
+</section>
+
+<section>
+    <h2>Auditoría de solicitudes recientes</h2>
+
+    <div class="tabla">
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>ID</th>
+                <th>Versión</th>
+                <th>HTTP</th>
+                <th>Latencia</th>
+            </tr>
+        </thead>
+        <tbody id="auditoria"></tbody>
+    </table>
+    </div>
+
+    <p><small>Últimos 10 registros. No se almacenan los datos de entrada.</small></p>
+</section>
+
+</main>
+
+<footer>
+    Proyecto académico. No constituye una herramienta de diagnóstico médico.
+</footer>
+
+<script>
+
+function formato(valor, unidad = "") {
+    if (valor === null || valor === undefined) return "—";
+    return valor + (unidad ? " " + unidad : "");
+}
+
+function crearTarjeta(nombre, valor, nota) {
+    return `<div class="card">
+        <div class="label">${nombre}</div>
+        <div class="value">${valor}</div>
+        <small>${nota}</small>
+    </div>`;
+}
+
+const nombres = {
+    latencia_p95_ms: "Latencia p95",
+    tasa_errores_servidor_pct: "Errores del servidor",
+    cpu_proceso_pct: "CPU del proceso",
+    memoria_proceso_mib: "Memoria del proceso"
+};
+
+const unidades = {
+    latencia_p95_ms: "ms",
+    tasa_errores_servidor_pct: "%",
+    cpu_proceso_pct: "%",
+    memoria_proceso_mib: "MiB"
+};
+
+async function consultar(ruta) {
+    const respuesta = await fetch(ruta, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000)
+    });
+
+    if (!respuesta.ok) {
+        throw new Error("HTTP " + respuesta.status);
+    }
+
+    return respuesta.json();
+}
+
+
+function mostrarDrift(d) {
+
+    const estado = document.getElementById("drift-estado");
+
+    estado.textContent = d.estado_general;
+
+    estado.className =
+        d.estado_general === "ESTABLE" ? "ok" :
+        d.estado_general === "DRIFT_SIGNIFICATIVO" ?
+            "alerta" : "pendiente";
+
+    const evaluado =
+        d.estado_general !== "DATOS_INSUFICIENTES";
+
+    document.getElementById("drift-resumen").innerHTML = [
+        crearTarjeta(
+            "Variables estables",
+            evaluado ? d.variables_estables : "—",
+            "PSI menor a 0.10"
+        ),
+        crearTarjeta(
+            "Variables moderadas",
+            evaluado ? d.variables_moderadas : "—",
+            "PSI entre 0.10 y 0.25"
+        ),
+        crearTarjeta(
+            "Variables significativas",
+            evaluado ? d.variables_significativas : "—",
+            "PSI igual o superior a 0.25"
+        )
+    ].join("");
+
+    document.getElementById("drift-muestras").textContent =
+        "Método: PSI | Ventana: " +
+        d.muestras_ventana + " / " + d.ventana_maxima +
+        " | Observaciones acumuladas: " +
+        d.observaciones_acumuladas;
+
+    const distribucion =
+        document.getElementById("drift-distribucion");
+
+    distribucion.replaceChildren();
+    distribucion.style.display = "flex";
+
+    if (evaluado) {
+        const grupos = [
+            [d.variables_estables, "#15803d"],
+            [d.variables_moderadas, "#d97706"],
+            [d.variables_significativas, "#b91c1c"]
+        ];
+
+        for (const [cantidad, color] of grupos) {
+            const barra = document.createElement("div");
+
+            barra.style.width =
+                cantidad / d.variables_evaluadas * 100 + "%";
+
+            barra.style.background = color;
+
+            distribucion.appendChild(barra);
+        }
+    }
+
+    const graficas =
+        document.getElementById("drift-graficas");
+
+    graficas.replaceChildren();
+
+    const maximo = Math.max(
+        0.25,
+        ...d.resultados.map(r => r.psi)
+    );
+
+    for (const r of d.resultados.slice(0, 10)) {
+
+        const etiqueta = document.createElement("p");
+
+        etiqueta.textContent =
+            r.variable + " | PSI: " +
+            r.psi.toFixed(4) + " | " + r.estado;
+
+        graficas.appendChild(etiqueta);
+
+        const barra = document.createElement("div");
+        barra.className = "barra";
+
+        const relleno = document.createElement("div");
+        relleno.className = "relleno";
+
+        relleno.style.width =
+            Math.min(100, r.psi / maximo * 100) + "%";
+
+        relleno.style.background =
+            r.estado === "SIGNIFICATIVO" ? "#b91c1c" :
+            r.estado === "MODERADO" ? "#d97706" :
+            "#15803d";
+
+        barra.appendChild(relleno);
+        graficas.appendChild(barra);
+    }
+
+    const tabla = document.getElementById("drift-tabla");
+
+    tabla.replaceChildren();
+
+    for (const r of d.resultados) {
+
+        const fila = document.createElement("tr");
+
+        for (const valor of [
+            r.variable,
+            r.psi.toFixed(4),
+            r.estado
+        ]) {
+            const celda = document.createElement("td");
+            celda.textContent = valor;
+            fila.appendChild(celda);
+        }
+
+        tabla.appendChild(fila);
+    }
+
+    const recomendaciones = {
+        ESTABLE:
+            "Continuar la monitorización periódica.",
+        DRIFT_MODERADO:
+            "Investigar los cambios y ampliar la muestra.",
+        DRIFT_SIGNIFICATIVO:
+            "Revisar la calidad y procedencia de los datos. " +
+            "Evaluar el rendimiento predictivo antes de " +
+            "considerar un reentrenamiento.",
+        DATOS_INSUFICIENTES:
+            "Esperar hasta alcanzar la muestra mínima."
+    };
+
+    document.getElementById("drift-accion").textContent =
+        recomendaciones[d.estado_general] ||
+        "Revisar el estado del servicio";
+}
+
+
+function mostrarDisponibilidad(d) {
+
+    const estado =
+        document.getElementById("disponibilidad-estado");
+
+    const ultima = Date.parse(d.ultima_comprobacion);
+
+    const desactualizado =
+        Number.isFinite(ultima) &&
+        Date.now() - ultima > 20000;
+
+    estado.textContent = desactualizado
+        ? "MONITOR SIN DATOS RECIENTES"
+        : d.estado;
+
+    estado.className = desactualizado ? "pendiente" :
+        d.estado === "DISPONIBLE" ? "ok" :
+        d.estado === "NO_DISPONIBLE" ?
+            "alerta" : "pendiente";
+
+    document.getElementById(
+        "disponibilidad-resumen"
+    ).innerHTML = [
+
+        crearTarjeta(
+            "Disponibilidad observada",
+            formato(d.disponibilidad_pct, "%"),
+            "Historial acumulado"
+        ),
+
+        crearTarjeta(
+            "Comprobaciones",
+            d.comprobaciones,
+            "Totales"
+        ),
+
+        crearTarjeta(
+            "Latencia de salud",
+            formato(d.latencia_promedio_ms, "ms"),
+            "Comprobaciones exitosas"
+        ),
+
+        crearTarjeta(
+            "Comprobaciones fallidas",
+            d.fallidas,
+            "Historial acumulado"
+        ),
+
+        crearTarjeta(
+            "Interrupciones",
+            d.interrupciones_detectadas,
+            "Detectadas"
+        ),
+
+        crearTarjeta(
+            "Recuperaciones",
+            d.recuperaciones_detectadas,
+            "Detectadas"
+        )
+
+    ].join("");
+
+    const barra = document.getElementById(
+        "disponibilidad-barra"
+    );
+
+    barra.replaceChildren();
+    barra.style.display = "flex";
+
+    if (d.comprobaciones > 0) {
+
+        for (const [cantidad, color] of [
+            [d.exitosas, "#15803d"],
+            [d.fallidas, "#b91c1c"]
+        ]) {
+
+            const bloque = document.createElement("div");
+
+            bloque.style.width =
+                cantidad / d.comprobaciones * 100 + "%";
+
+            bloque.style.background = color;
+
+            barra.appendChild(bloque);
+        }
+    }
+
+    const historial = document.getElementById(
+        "disponibilidad-historial"
+    );
+
+    historial.replaceChildren();
+
+    for (const r of [...d.historial_reciente].reverse()) {
+
+        const bloque = document.createElement("div");
+
+        bloque.style.width = "28px";
+        bloque.style.height = "32px";
+        bloque.style.borderRadius = "4px";
+
+        bloque.style.background =
+            r.disponible ? "#15803d" : "#b91c1c";
+
+        bloque.title =
+            new Date(r.fecha).toLocaleString() +
+            " | " +
+            (r.disponible ? "Disponible" : "No disponible") +
+            " | " + r.latencia_ms + " ms";
+
+        historial.appendChild(bloque);
+    }
+
+    document.getElementById(
+        "disponibilidad-periodo"
+    ).textContent = d.primera_comprobacion
+        ? "Periodo observado: " +
+          new Date(d.primera_comprobacion).toLocaleString() +
+          " - " +
+          new Date(d.ultima_comprobacion).toLocaleString()
+        : "Sin comprobaciones registradas.";
+}
+
+async function actualizar() {
+    try {
+        const datos = await consultar("/observability");
+
+        const m = datos.metricas;
+        const s = datos.slo;
+        const a = datos.auditoria;
+        const d = datos.drift;
+        const disponibilidad = datos.disponibilidad;
+
+        mostrarDrift(d);
+        mostrarDisponibilidad(disponibilidad);
+
+        document.getElementById("conexion").textContent =
+            "Conectado · Última actualización: " +
+            new Date().toLocaleTimeString();
+
+        document.getElementById("indicadores").innerHTML = [
+            crearTarjeta("Solicitudes", m.solicitudes_total, "Acumuladas"),
+            crearTarjeta("Exitosas", m.solicitudes_exitosas, "HTTP 2xx"),
+            crearTarjeta("Latencia promedio",
+                formato(m.latencia_promedio_ms, "ms"), "Inferencias exitosas"),
+            crearTarjeta("Latencia p95",
+                formato(m.latencia_p95_ms, "ms"), "Inferencias exitosas"),
+            crearTarjeta("Throughput",
+                formato(m.throughput_req_s, "req/s"), "Ventana de hasta 60 segundos"),
+            crearTarjeta("Errores 5xx",
+                formato(m.tasa_errores_servidor_pct, "%"), "Errores del servidor"),
+            crearTarjeta("CPU",
+                formato(m.cpu_proceso_pct, "%"), "Proceso FastAPI"),
+            crearTarjeta("Memoria",
+                formato(m.memoria_proceso_mib, "MiB"), "Memoria residente"),
+            crearTarjeta("Alertas", s.total_alertas, "Evaluación actual")
+        ].join("");
+
+        const estado = document.getElementById("estado");
+
+        estado.textContent = s.estado_general;
+
+        estado.className =
+            s.estado_general === "OPERATIVO" ? "ok" :
+            s.estado_general === "ALERTA" ? "alerta" : "pendiente";
+
+        document.getElementById("slo").innerHTML =
+            s.indicadores.map(i => {
+                const porcentaje = i.valor === null ? 0 :
+                    Math.min(100, Math.max(0, i.valor / i.umbral * 100));
+
+                const color = i.estado === "ALERTA" ? "#b91c1c" :
+                    i.estado === "CUMPLE" ? "#15803d" : "#a16207";
+
+                return `<p>
+                    <strong>${nombres[i.indicador]}</strong>:
+                    ${formato(i.valor, unidades[i.indicador])}
+                    / ${i.umbral} ${unidades[i.indicador]}
+                    — ${i.estado}
+                </p>
+                <div class="barra">
+                    <div class="relleno"
+                         style="width:${porcentaje}%;background:${color}">
+                    </div>
+                </div>`;
+            }).join("");
+
+        const alertas = document.getElementById("alertas");
+
+        alertas.replaceChildren();
+
+        if (s.alertas_activas.length === 0) {
+            alertas.textContent = "Sin alertas activas";
+            alertas.className = "ok";
+        } else {
+            alertas.className = "alerta";
+
+            for (const alerta of s.alertas_activas) {
+                const p = document.createElement("p");
+
+                p.textContent = alerta.prioridad + " | " +
+                    alerta.indicador + " | " +
+                    alerta.accion_recomendada;
+
+                alertas.appendChild(p);
+            }
+        }
+
+        document.getElementById("version").textContent =
+            m.version_modelo;
+
+        document.getElementById("hash").textContent =
+            m.sha256_modelo;
+
+        document.getElementById("uptime").textContent =
+            Math.round(m.uptime_segundos) + " segundos";
+
+        const tabla = document.getElementById("auditoria");
+
+        tabla.replaceChildren();
+
+        for (const r of a.registros.slice(0, 10)) {
+            const fila = document.createElement("tr");
+
+            const valores = [
+                new Date(r.fecha).toLocaleString(),
+                r.id.substring(0, 8),
+                r.version_modelo,
+                r.estado_http,
+                r.latencia_ms + " ms"
+            ];
+
+            for (const valor of valores) {
+                const celda = document.createElement("td");
+                celda.textContent = valor;
+                fila.appendChild(celda);
+            }
+
+            tabla.appendChild(fila);
+        }
+
+    } catch (error) {
+        document.getElementById("conexion").textContent =
+            "Error de conexión. Los datos anteriores pueden estar desactualizados.";
+    } finally {
+        setTimeout(actualizar, 3000);
+    }
+}
+
+actualizar();
+
+</script>
+</body>
+</html>

@@ -5,3 +5,5 @@ __pycache__/
 .env
 *.loggit rev-parse --show-toplevel
 mlruns/
+
+almacenamiento/

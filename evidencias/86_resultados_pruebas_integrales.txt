@@ -1,0 +1,65 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: anyio-4.16.0
+collecting ... collected 50 items
+
+pruebas/test_api.py::test_servicio_activo PASSED                         [  2%]
+pruebas/test_api.py::test_predicciones_reales[0] PASSED                  [  4%]
+pruebas/test_api.py::test_predicciones_reales[1] PASSED                  [  6%]
+pruebas/test_api.py::test_predicciones_reales[2] PASSED                  [  8%]
+pruebas/test_api.py::test_predicciones_reales[10] PASSED                 [ 10%]
+pruebas/test_api.py::test_predicciones_reales[20] PASSED                 [ 12%]
+pruebas/test_api.py::test_faltan_variables PASSED                        [ 14%]
+pruebas/test_api.py::test_demasiadas_variables PASSED                    [ 16%]
+pruebas/test_api.py::test_valores_no_numericos PASSED                    [ 18%]
+pruebas/test_api.py::test_caso_extremo PASSED                            [ 20%]
+pruebas/test_api.py::test_evaluacion_modelo PASSED                       [ 22%]
+pruebas/test_calidad_modelo.py::test_clases_modelo PASSED                [ 24%]
+pruebas/test_calidad_modelo.py::test_accuracy PASSED                     [ 26%]
+pruebas/test_calidad_modelo.py::test_precision PASSED                    [ 28%]
+pruebas/test_calidad_modelo.py::test_recall PASSED                       [ 30%]
+pruebas/test_calidad_modelo.py::test_f1 PASSED                           [ 32%]
+pruebas/test_calidad_modelo.py::test_roc_auc PASSED                      [ 34%]
+pruebas/test_datos.py::test_dimensiones_dataset PASSED                   [ 36%]
+pruebas/test_datos.py::test_datos_sin_nulos PASSED                       [ 38%]
+pruebas/test_datos.py::test_valores_finitos PASSED                       [ 40%]
+pruebas/test_datos.py::test_clases_validas PASSED                        [ 42%]
+pruebas/test_datos.py::test_distribucion_clases PASSED                   [ 44%]
+pruebas/test_disponibilidad.py::test_disponibilidad_sin_datos PASSED     [ 46%]
+pruebas/test_disponibilidad.py::test_disponibilidad_total PASSED         [ 48%]
+pruebas/test_disponibilidad.py::test_interrupcion_y_recuperacion PASSED  [ 50%]
+pruebas/test_disponibilidad.py::test_persistencia_historial PASSED       [ 52%]
+pruebas/test_drift.py::test_psi_distribuciones_identicas PASSED          [ 54%]
+pruebas/test_drift.py::test_drift_datos_insuficientes PASSED             [ 56%]
+pruebas/test_drift.py::test_distribucion_estable PASSED                  [ 58%]
+pruebas/test_drift.py::test_distribucion_alterada PASSED                 [ 60%]
+pruebas/test_drift.py::test_ventana_movil_y_recuperacion PASSED          [ 62%]
+pruebas/test_monitorizacion.py::test_metricas_iniciales PASSED           [ 64%]
+pruebas/test_monitorizacion.py::test_registro_solicitudes_exitosas PASSED [ 66%]
+pruebas/test_monitorizacion.py::test_registro_errores PASSED             [ 68%]
+pruebas/test_monitorizacion.py::test_trazabilidad_auditoria PASSED       [ 70%]
+pruebas/test_monitorizacion.py::test_limite_historial_auditoria PASSED   [ 72%]
+pruebas/test_observabilidad.py::test_endpoint_observabilidad PASSED      [ 74%]
+pruebas/test_observabilidad.py::test_consistencia_metricas_slo PASSED    [ 76%]
+pruebas/test_observabilidad.py::test_trazabilidad_observabilidad PASSED  [ 78%]
+pruebas/test_observabilidad.py::test_dashboard_disponible PASSED         [ 80%]
+pruebas/test_slo.py::test_slo_operacion_normal PASSED                    [ 82%]
+pruebas/test_slo.py::test_slo_datos_insuficientes PASSED                 [ 84%]
+pruebas/test_slo.py::test_alerta_p1_errores_servidor PASSED              [ 86%]
+pruebas/test_slo.py::test_alerta_p2_latencia PASSED                      [ 88%]
+pruebas/test_slo.py::test_alertas_recursos PASSED                        [ 90%]
+pruebas/test_versionado.py::test_version_registrada PASSED               [ 92%]
+pruebas/test_versionado.py::test_integridad_modelos PASSED               [ 94%]
+pruebas/test_versionado.py::test_version_activa PASSED                   [ 96%]
+pruebas/test_versionado.py::test_informacion_modelo PASSED               [ 98%]
+pruebas/test_versionado.py::test_trazabilidad_prediccion PASSED          [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 50 passed, 1 warning in 7.00s =========================

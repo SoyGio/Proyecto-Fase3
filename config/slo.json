@@ -1,0 +1,7 @@
+{
+    "latencia_p95_max_ms": 100,
+    "tasa_errores_servidor_max_pct": 1.0,
+    "cpu_proceso_max_pct": 90,
+    "memoria_proceso_max_mib": 400,
+    "minimo_solicitudes": 20
+}

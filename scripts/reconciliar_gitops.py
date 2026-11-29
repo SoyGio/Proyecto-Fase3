@@ -63,6 +63,28 @@ def verificar_salud(puerto, endpoint):
     return False
 
 
+
+def verificar_almacenamiento(nombre, origen, destino, base_datos):
+
+    datos = json.loads(
+        ejecutar("docker", "inspect", nombre)
+    )[0]
+
+    volumen_correcto = any(
+        montaje["Source"] == str(origen)
+        and montaje["Destination"] == destino
+        and montaje["RW"] is False
+        for montaje in datos["Mounts"]
+    )
+
+    entorno_correcto = (
+        f"DISPONIBILIDAD_DB={base_datos}"
+        in datos["Config"]["Env"]
+    )
+
+    return volumen_correcto and entorno_correcto
+
+
 def reconciliar():
     configuracion = obtener_configuracion()
 
@@ -84,6 +106,29 @@ def reconciliar():
     ):
         raise ValueError("Configuracion de despliegue no permitida")
 
+
+    almacenamiento = configuracion["almacenamiento"]
+
+    if almacenamiento != {
+        "directorio_host": "almacenamiento",
+        "directorio_contenedor": "/app/almacenamiento",
+        "modo": "ro",
+        "base_datos": "disponibilidad_8002.db"
+    }:
+        raise ValueError("Almacenamiento no permitido")
+
+    origen = (RUTA_BASE / almacenamiento["directorio_host"]).resolve()
+    origen.mkdir(exist_ok=True)
+
+    destino = almacenamiento["directorio_contenedor"]
+
+    base_datos = (
+        destino + "/" + almacenamiento["base_datos"]
+    )
+
+    registrar(f"Almacenamiento persistente: {origen}")
+    registrar(f"Base de datos: {base_datos}")
+
     registrar(f"Estado deseado: {imagen}")
 
     actual = subprocess.run(
@@ -99,7 +144,12 @@ def reconciliar():
     if actual.returncode == 0:
         estado = actual.stdout.strip()
 
-        if estado == f"{imagen}|true":
+        if (
+            estado == f"{imagen}|true"
+            and verificar_almacenamiento(
+                nombre, origen, destino, base_datos
+            )
+        ):
             if verificar_salud(puerto, endpoint):
                 registrar("SIN CAMBIOS: estado reconciliado")
                 return
@@ -116,6 +166,8 @@ def reconciliar():
         "docker", "run", "-d",
         "--name", nombre,
         "-p", f"{puerto}:{puerto_interno}",
+        "-v", f"{origen}:{destino}:ro",
+        "-e", f"DISPONIBILIDAD_DB={base_datos}",
         imagen
     )
 

@@ -161,6 +161,51 @@ jobs:
               print("DESPLIEGUE VALIDADO CORRECTAMENTE")
           PY
 
+      - name: Verificar observabilidad del despliegue
+        run: |
+          python - <<'PYTEST'
+          import json
+          import urllib.request
+
+          base = "http://localhost:8001"
+
+          with urllib.request.urlopen(
+              base + "/observability", timeout=10
+          ) as respuesta:
+              assert respuesta.status == 200
+              datos = json.loads(respuesta.read())
+
+          assert set(datos) == {
+              "metricas",
+              "slo",
+              "auditoria",
+              "drift",
+              "disponibilidad"
+          }
+
+          for indicador in datos["slo"]["indicadores"]:
+              assert datos["metricas"][
+                  indicador["indicador"]
+              ] == indicador["valor"]
+
+          assert datos["metricas"]["solicitudes_total"] >= 1
+
+          print("Observabilidad: HTTP 200")
+          print("Consistencia de metricas y SLO: CORRECTA")
+          print("Componentes:", list(datos.keys()))
+
+          with urllib.request.urlopen(
+              base + "/dashboard", timeout=10
+          ) as respuesta:
+              assert respuesta.status == 200
+              html = respuesta.read().decode()
+
+          assert "/observability" in html
+
+          print("Dashboard: HTTP 200")
+          print("OBSERVABILIDAD VALIDADA CORRECTAMENTE")
+          PYTEST
+
       - name: Publicar imagen versionada en GHCR
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:

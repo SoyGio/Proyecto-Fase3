@@ -6,5 +6,11 @@
     "puerto_host": 8002,
     "puerto_contenedor": 8000,
     "endpoint_salud": "/health",
-    "intervalo_reconciliacion_segundos": 30
+    "intervalo_reconciliacion_segundos": 30,
+    "almacenamiento": {
+        "directorio_host": "almacenamiento",
+        "directorio_contenedor": "/app/almacenamiento",
+        "modo": "ro",
+        "base_datos": "disponibilidad_8002.db"
+    }
 }

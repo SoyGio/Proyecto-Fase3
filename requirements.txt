@@ -7,3 +7,5 @@ joblib
 httpx
 pytest
 mlflow==2.22.0
+
+psutil==7.0.0
