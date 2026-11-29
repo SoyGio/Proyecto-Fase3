@@ -1,158 +1,309 @@
-# Proyecto Fase 2 — Despliegue de modelo de inteligencia artificial
+# Proyecto Fase III — MLOps y operación de un modelo de inteligencia artificial
 
-## 1. Descripción del proyecto
+Demostrador académico de la materia **Gestión de proyectos de inteligencia artificial**. Clasificación de tumores benignos y malignos mediante regresión logística, con automatización del ciclo de vida del modelo, CI/CD, GitOps y observabilidad operativa.
 
-Este proyecto forma parte de la Fase 2 de la materia Gestión de proyectos de inteligencia artificial.
+**Uso exclusivamente académico. No constituye una herramienta de diagnóstico médico.**
 
-El objetivo es desarrollar una aplicación web que permita utilizar un modelo de aprendizaje automático previamente entrenado para clasificar tumores como benignos o malignos, mediante una interfaz conectada a una API.
+## 1. Antecedentes y objetivos
 
-El proyecto es exclusivamente académico para la Fase II y no debe utilizarse para realizar diagnósticos médicos.
+La Actividad 6 desarrolló un modelo de regresión logística con StandardScaler sobre el dataset público Breast Cancer Wisconsin. La Fase II integró el modelo exportado con Joblib en una aplicación web con FastAPI y Docker. La Fase III amplía esta solución con entrenamiento reproducible, controles de calidad, trazabilidad, promoción de modelos, despliegue automatizado y monitorización.
 
-## 2. Origen del modelo
+- [Notebook de la Actividad 6](https://colab.research.google.com/drive/1Xz7lRhjajtXWkzJ014b9cWHDiZ5Riu-w)
+- [Repositorio Fase II](https://github.com/SoyGio/Proyecto-Fase2/)
+- [Repositorio Fase III](https://github.com/SoyGio/Proyecto-Fase3/)
+- [Ejecuciones CI/CD](https://github.com/SoyGio/Proyecto-Fase3/actions)
 
-Se utilizó el modelo de regresión logística desarrollado en la Actividad 6, utilizando el dataset público Breast Cancer Wisconsin.
+## 2. Arquitectura
 
-El modelo fue entrenado en Google Colab y posteriormente exportado mediante Joblib. Incluye el escalado de datos con StandardScaler y recibe 30 características numéricas para generar una clasificación.
+```mermaid
+flowchart TD
+    A[Repositorio Git] --> B[GitHub Actions]
+    B --> C[Entrenamiento y Quality Gates]
+    C --> D[MLflow y versionado]
+    D --> E[Promocion y pruebas automatizadas]
+    E --> F[Construccion y validacion Docker]
+    F --> G[GHCR: imagen por digest]
+    A --> H[Configuracion declarativa]
+    H --> I[Reconciliador GitOps]
+    G --> I
+    I --> J[FastAPI y dashboard]
+    K[Monitor externo] -->|health| J
+    K --> L[(SQLite)]
+    L -->|Solo lectura| J
+```
 
-**Notebook de la Actividad 6:**
+El reconciliador consulta Git cada 30 segundos y verifica el estado deseado. El monitor externo realiza comprobaciones de salud cada cinco segundos y conserva el historial fuera del contenedor. La aplicación verifica el SHA256 del modelo antes de cargarlo.
 
-https://colab.research.google.com/drive/1Xz7lRhjajtXWkzJ014b9cWHDiZ5Riu-w
+## 3. Tecnologías
 
-## 3. Tecnologías utilizadas
+Python 3.11, FastAPI, Uvicorn, Scikit-learn 1.6.1, NumPy, Pandas, Joblib, MLflow 2.22.0, psutil, SQLite, HTML/CSS/JavaScript, Docker, GitHub Actions, GHCR, GitHub Codespaces y Pytest. Las versiones de las dependencias se conservan en `requirements-lock.txt`.
 
-- Python 3.11
-- FastAPI y Uvicorn
-- Scikit-learn 1.6.1
-- Pandas y NumPy
-- HTML, CSS y JavaScript
-- Docker
-- GitHub Codespaces
-- Pytest
+Codespaces permitió desarrollar y probar Docker sin instalarlo en el equipo local.
 
-Se utilizó GitHub Codespaces porque el equipo local no contaba con permisos para instalar Docker. Esta herramienta permitió desarrollar, ejecutar y probar el contenedor desde un navegador.
-
-## 4. Estructura del proyecto
+## 4. Estructura del repositorio
 
 ```text
-Proyecto_Fase2/
+Proyecto-Fase3/
+├── .github/workflows/pipeline.yml
 ├── app/
 │   ├── main.py
-│   └── static/
-│       └── index.html
-├── modelo/
-│   └── modelo_clasificacion.joblib
-├── pruebas/
-│   └── test_api.py
+│   ├── monitorizacion.py
+│   ├── slo.py
+│   ├── drift.py
+│   ├── disponibilidad.py
+│   └── static/ (index.html, dashboard.html)
+├── config/
+│   ├── despliegue.json
+│   ├── modelo_activo.json
+│   ├── registro_modelos.json
+│   ├── quality_gates.json
+│   ├── referencia_drift.json
+│   └── slo.json
+├── modelo/ (candidato, metadatos, validacion y versiones)
+├── pruebas/ (9 archivos de pruebas)
+├── scripts/ (entrenamiento, validacion, promocion y operacion)
 ├── evidencias/
 ├── Dockerfile
 ├── requirements.txt
-├── .dockerignore
+├── requirements-lock.txt
 └── README.md
 ```
 
-## 5. Ejecución con Docker
+Los directorios de ejecución `almacenamiento/` y `mlruns/` se generan localmente y no forman parte del historial versionado de Git.
 
-Desde la carpeta que contiene el Dockerfile, construir la imagen:
+## 5. Ejecución reproducible
 
-```bash
-docker build -t proyecto-fase2 .
-```
-
-Ejecutar el contenedor:
+Requisitos: Git, Docker y Python 3 para los scripts externos. Ejecutar desde la raíz del repositorio:
 
 ```bash
-docker run --rm -p 8000:8000 --name proyecto-fase2 proyecto-fase2
+git clone https://github.com/SoyGio/Proyecto-Fase3.git
+cd Proyecto-Fase3
+mkdir -p almacenamiento
+docker build -t proyecto-fase3 .
+docker run -d --name fase3-api -p 8001:8000 \
+  -v "$(pwd)/almacenamiento:/app/almacenamiento:ro" \
+  -e DISPONIBILIDAD_DB=/app/almacenamiento/disponibilidad_8001.db \
+  proyecto-fase3
 ```
 
-Abrir la aplicación en:
+En otra terminal, iniciar el monitor:
 
-http://localhost:8000
+```bash
+python -u scripts/monitor_disponibilidad.py --puerto 8001
+```
 
-En GitHub Codespaces, utilizar la dirección del puerto 8000 que aparece en la pestaña Ports.
+Consultar `http://localhost:8001/`, `/docs` y `/dashboard`. En Codespaces, abrir el puerto correspondiente desde Ports y mantenerlo privado. La URL de Codespaces es temporal.
 
-## 6. Funcionalidades de la aplicación
+Para detener el entorno local, interrumpir el monitor con Ctrl+C y ejecutar `docker rm -f fase3-api`. El historial SQLite permanece en el host.
 
-La aplicación cuenta con una interfaz web que permite ingresar las 30 características utilizadas por el modelo.
-
-También incluye un botón **Generar aleatorio**, que completa automáticamente los campos con valores de prueba. Estos valores son sintéticos y no representan necesariamente muestras clínicas reales.
-
-El botón **Realizar predicción** envía los datos a la API y muestra la clasificación obtenida, la probabilidad estimada y el umbral utilizado.
-
-## 7. Endpoints de la API
+## 6. API y aplicación web
 
 | Método | Endpoint | Función |
 |---|---|---|
-| GET | `/` | Muestra la interfaz web. |
-| GET | `/health` | Comprueba que el servicio está activo. |
-| GET | `/docs` | Muestra la documentación interactiva de FastAPI. |
-| POST | `/predict` | Recibe 30 valores numéricos y genera una predicción. |
+| GET | `/` | Interfaz de predicción |
+| GET | `/docs` | Documentación interactiva |
+| GET | `/health` | Salud, versión e integridad |
+| GET | `/model/info` | Identificación y SHA256 del modelo |
+| POST | `/predict` | Inferencia con 30 valores numéricos |
+| GET | `/metrics` | Métricas operativas |
+| GET | `/audit` | Auditoría reciente |
+| GET | `/slo` | Evaluación de objetivos operativos |
+| GET | `/drift` | Monitorización estadística PSI |
+| GET | `/availability` | Disponibilidad histórica |
+| GET | `/observability` | Consulta consolidada |
+| GET | `/dashboard` | Centro de operaciones |
 
-El endpoint `/predict` utiliza un umbral de decisión de 0.5.
+La clase positiva es maligno (1), la negativa benigno (0), y el umbral de decisión es 0.5. La interfaz permite introducir las 30 características y generar valores sintéticos de prueba, que no representan necesariamente muestras clínicas reales.
 
-## 8. Pruebas realizadas
-
-Se ejecutaron 11 pruebas automatizadas mediante Pytest dentro del contenedor Docker.
-
-**Resultados:**
-
-| Indicador | Resultado |
-|---|---|
-| Pruebas aprobadas | 11 de 11 |
-| Tiempo de ejecución | 4.73 segundos |
-| Advertencias | 1 |
-| Accuracy de comprobación | 98.07 % |
-| Recall de malignos | 95.75 % |
-
-Las pruebas incluyeron la disponibilidad del servicio, solicitudes con registros del dataset, validación de entradas incorrectas y un caso extremo.
-
-Las métricas de comprobación se calcularon utilizando los 569 registros del dataset, incluidos algunos utilizados durante el entrenamiento. Por lo tanto, no representan una evaluación independiente del modelo.
-
-Para consultar los resultados de evaluación del conjunto de prueba, se puede revisar el notebook de la Actividad 6.
-
-### Ejecutar las pruebas
-
-Desde la carpeta del proyecto:
+Ejemplo reproducible con una muestra del dataset público:
 
 ```bash
-docker run --rm \
-  -v "$(pwd)/pruebas:/app/pruebas:ro" \
-  proyecto-fase2 \
-  python -m pytest pruebas/test_api.py -v -s
+docker exec -i fase3-api python - <<'PY'
+import json, urllib.request
+from sklearn.datasets import load_breast_cancer
+payload = json.dumps({'valores': load_breast_cancer().data[0].tolist()}).encode()
+req = urllib.request.Request('http://localhost:8000/predict', data=payload,
+    headers={'Content-Type': 'application/json'}, method='POST')
+with urllib.request.urlopen(req, timeout=10) as r:
+    print(r.status, r.read().decode())
+PY
 ```
 
-## 9. Evidencias
+## 7. Entrenamiento, calidad y MLflow
 
-La carpeta `evidencias` contiene capturas del funcionamiento de la aplicación, la documentación de FastAPI y las pruebas realizadas.
+El entrenamiento automatizado utiliza 569 registros, 30 variables, una partición estratificada de 455 registros de entrenamiento y 114 de evaluación, y semilla 42. El candidato evaluado utilizó C=0.1 y max_iter=2000.
 
-Entre ellas se encuentran:
+| Métrica | Candidato evaluado localmente | Quality Gate |
+|---|---:|---:|
+| Accuracy | 98.25 % | 90 % |
+| Precisión maligno | 100 % | 90 % |
+| Recall maligno | 95.24 % | 95 % |
+| F1 maligno | 97.56 % | 90 % |
+| ROC AUC | 0.9977 | 0.95 |
 
-- `01_health.png`
-- `02_documentacion_api.png`
-- `03_prediccion_frontend.png`
-- `04_pruebas_automatizadas.png`
-- `05_validacion_modelo.png`
-- `06_pruebas_docker.png`
+Matriz de confusión del candidato (orden benigno, maligno): `[[72, 0], [2, 40]]`. Los controles aprobaron este candidato y rechazaron una simulación con recall de 80 %. Estos resultados corresponden al candidato local evaluado, no necesariamente al artefacto definitivo construido en CI.
 
-## 10. Enlaces del proyecto
+Para reproducir el entrenamiento y seguimiento en una copia de trabajo independiente:
 
-**Repositorio GitHub:**
+```bash
+mkdir -p mlruns
+docker run --rm \
+  -v "$(pwd)/scripts:/app/scripts:ro" \
+  -v "$(pwd)/modelo:/app/modelo" \
+  -v "$(pwd)/config:/app/config:ro" \
+  -v "$(pwd)/mlruns:/app/mlruns" \
+  proyecto-fase3 sh -c 'python scripts/entrenar_modelo.py && python scripts/validar_modelo.py && python scripts/registrar_mlflow.py'
+```
 
-https://github.com/SoyGio/Proyecto-Fase2/
+Este comando modifica los archivos del candidato en la copia de trabajo. Para visualizar MLflow:
 
-**Aplicación web en GitHub Codespaces:**
+```bash
+docker run --rm -p 5000:5000 \
+  -v "$(pwd)/mlruns:/app/mlruns" \
+  proyecto-fase3 mlflow ui --backend-store-uri file:///app/mlruns --host 0.0.0.0 --port 5000
+```
 
-https://terrible-spooky-owl-6969rww9wpxc59xw-8000.app.github.dev/
+El seguimiento registra parámetros, métricas, artefactos y etiquetas de trazabilidad. El registro de versiones operativo se implementa mediante JSON y archivos Joblib; no debe confundirse con MLflow Model Registry.
 
-**Notebook de entrenamiento y evaluación:**
+## 8. CI/CD y GitOps
 
-https://colab.research.google.com/drive/1Xz7lRhjajtXWkzJ014b9cWHDiZ5Riu-w
+El workflow `.github/workflows/pipeline.yml` valida código y datos, entrena, aplica Quality Gates, registra el experimento, promueve el candidato, ejecuta pruebas, construye Docker, conserva artefactos, verifica el servicio desplegado y publica la imagen en GHCR cuando corresponde.
 
-La dirección de la aplicación es temporal y solo funciona mientras el Codespace y el servidor se encuentren activos. Para reproducir el proyecto, se recomienda utilizar el repositorio GitHub y ejecutar el contenedor siguiendo las instrucciones anteriores.
+El estado deseado reside en `config/despliegue.json`. El entorno definitivo de demostración utiliza el puerto 8002 y una imagen fijada por digest, no una etiqueta mutable.
 
-## 11. Conclusiones
+| Identificador | Valor |
+|---|---|
+| Commit de construcción | `4b6f562578855af078ed3be4c0aa3ba20a0c84f6` |
+| Commit declarativo | `2f29eae` |
+| Versión del modelo desplegado | `v-20261129035052` |
+| SHA256 del modelo | `18d3f0b2a350578f4538c21e8c0541d8f56c529d8371af05bce0f1a3ca3f5dac` |
 
-Durante esta fase fue posible integrar el modelo de regresión logística de la Actividad 6 en una aplicación web utilizando FastAPI y Docker.
+Imagen definitiva:
 
-Las pruebas realizadas permitieron comprobar la comunicación entre el frontend, la API y el modelo, además de verificar que el servicio responde correctamente ante diferentes tipos de entradas.
+```text
+ghcr.io/soygio/proyecto-fase3@sha256:a1429a1b07d2e089c258e70c019e8b00bf426472b9339febbd68c0e2a48dd263
+```
 
-El uso de GitHub Codespaces facilitó el desarrollo sin instalar Docker en el equipo local. Como siguiente mejora, sería conveniente implementar un despliegue permanente en la nube y ampliar las pruebas con nuevos datos antes de considerar cualquier uso fuera del entorno académico.
+Para operar GitOps, disponer de acceso autorizado al repositorio y a GHCR, y ejecutar en una terminal independiente:
+
+```bash
+mkdir -p almacenamiento
+python -u scripts/reconciliar_gitops.py
+```
+
+En otra terminal:
+
+```bash
+python -u scripts/monitor_disponibilidad.py --puerto 8002
+```
+
+Verificar desde una tercera terminal:
+
+```bash
+curl -fsS http://localhost:8002/health
+curl -fsS http://localhost:8002/model/info
+curl -fsS http://localhost:8002/observability
+```
+
+El reconciliador utiliza la configuración remota de Git. El rollback de modelo se demostró seleccionando una versión anterior registrada y restaurando posteriormente la versión aprobada. Para un rollback de imagen GitOps se debe seleccionar un digest anterior autorizado, compatible con la configuración, y validar el servicio tras la reconciliación.
+
+## 9. Observabilidad y operación
+
+| Indicador | Umbral operativo |
+|---|---:|
+| Latencia p95 | 100 ms |
+| Errores del servidor | 1 % |
+| CPU del proceso | 90 % |
+| Memoria residente | 400 MiB |
+
+Los indicadores de tráfico requieren un mínimo de 20 solicitudes. Las alertas P1 corresponden a errores del servidor y las P2 a latencia o recursos. El endpoint consolidado reutiliza una captura de métricas para evaluar SLO y reduce de cinco a una las consultas HTTP por actualización del dashboard (80 %).
+
+Data Drift: PSI sobre 30 variables, referencia de 455 registros, mínimo de 100 observaciones y ventana móvil de 1,000. PSI inferior a 0.10: estable; desde 0.10 hasta menos de 0.25: moderado; desde 0.25: significativo. Se comprobó estabilidad, alteración sintética de cuatro variables y recuperación al renovar la ventana. PSI no mide directamente la precisión predictiva.
+
+La auditoría conserva hasta 200 registros en memoria, sin almacenar los valores originales de entrada en esos registros. El dashboard muestra los últimos diez. El historial de disponibilidad se conserva en SQLite, con bases independientes por puerto. La disponibilidad observada es el porcentaje de comprobaciones exitosas, no un SLA contractual. Los periodos sin monitorización no se contabilizan.
+
+## 10. Pruebas automatizadas
+
+```bash
+docker run --rm -v "$(pwd)/pruebas:/app/pruebas:ro" \
+  proyecto-fase3 python -m pytest pruebas/ -v
+```
+
+| Componente | Pruebas |
+|---|---:|
+| API | 11 |
+| Calidad del modelo | 6 |
+| Datos | 5 |
+| Versionado | 5 |
+| Monitorización | 5 |
+| SLO | 5 |
+| Drift | 5 |
+| Disponibilidad | 4 |
+| Observabilidad | 4 |
+| **Total aprobado localmente** | **50** |
+
+La última ejecución integral local duró 7.00 s. Se conservó una advertencia de deprecación de Starlette/httpx sin fallos. El número de pruebas aprobadas no equivale a cobertura total del código.
+
+En la Fase II se aprobaron 11 pruebas, con accuracy de comprobación de 98.07 % y recall de 95.75 % sobre los 569 registros, incluidos registros de entrenamiento; no fue una evaluación independiente.
+
+## 11. Rendimiento y resultados
+
+Pruebas de desarrollo de 30 segundos por escenario:
+
+| Indicador | Fase II: 1 cliente | Fase III: 1 cliente | Fase II: 5 clientes | Fase III: 5 clientes |
+|---|---:|---:|---:|---:|
+| Throughput (req/s) | 290.65 | 236.75 | 315.47 | 236.93 |
+| Latencia promedio (ms) | 3.44 | 4.19 | 15.84 | 21.06 |
+| Latencia p95 (ms) | 5.06 | 7.98 | 23.93 | 35.47 |
+| CPU promedio contenedor (%) | 74.23 | 92.64 | 90.81 | 104.51 |
+| Memoria promedio (MiB) | 170.16 | 242.53 | 173.51 | 252.79 |
+| Errores | 0 | 0 | 0 | 0 |
+
+En Fase III se completaron 14,214 solicitudes sin errores. El throughput apenas aumentó al incrementar la concurrencia; se observó una alerta real de CPU del proceso de 91.6 % frente al umbral de 90 %. Las diferencias entre fases no pueden atribuirse exclusivamente a observabilidad. El generador de carga se ejecutó dentro del contenedor y sus recursos están incluidos en docker stats; 100 % de CPU equivale aproximadamente a un núcleo lógico.
+
+Validación funcional del entorno definitivo GitOps:
+
+| Indicador | Resultado |
+|---|---:|
+| Inferencias exitosas | 455/455 |
+| Errores cliente/servidor | 0/0 |
+| Latencia promedio interna | 2.88 ms |
+| Latencia p95 interna | 5.61 ms |
+| CPU del proceso (captura) | 0.6 % |
+| Memoria residente (captura) | 164.68 MiB |
+| Variables estables | 30/30 |
+| Alertas activas | 0 |
+| Disponibilidad observada posterior | 45/45 (100 %) |
+
+La estabilidad PSI se verificó reproduciendo la distribución de entrenamiento; no es una evaluación clínica independiente. Las mediciones finales corresponden a una prueba funcional y no a una prueba de capacidad sostenida.
+
+## 12. Evidencias seleccionadas
+
+La carpeta `evidencias/` conserva la evolución del proyecto, incluyendo pruebas exitosas, incidentes controlados y recuperación.
+
+| Evidencias | Tema |
+|---|---|
+| 01–05 | Aplicación y pruebas iniciales |
+| 06–12 | Entrenamiento, Quality Gates y MLflow |
+| 13–29 | Versionado, rollback, pruebas y CI |
+| 30–49 | CI/CD, GHCR y reconciliación GitOps |
+| 50–70 | Monitorización, SLO, auditoría y Drift |
+| 71–80 | Disponibilidad persistente y observabilidad |
+| 81–86 | Rendimiento y pruebas integrales |
+| 87–109 | Configuración y despliegue definitivo |
+
+- [Pipeline definitivo](evidencias/91_pipeline_final_exitoso.png)
+- [Resultados de pruebas integrales](evidencias/86_resultados_pruebas_integrales.txt)
+- [Validación integral GitOps](evidencias/105_validacion_integral_gitops.png)
+- [Dashboard de métricas](evidencias/106_dashboard_final_metricas.png)
+- [Dashboard de Data Drift](evidencias/107_dashboard_final_drift.png)
+- [Dashboard de disponibilidad](evidencias/108_dashboard_final_disponibilidad.png)
+- [Dashboard de auditoría](evidencias/109_dashboard_final_auditoria.png)
+
+![Dashboard final del entorno GitOps](evidencias/106_dashboard_final_metricas.png)
+
+## 13. Limitaciones y conclusiones
+
+La solución demuestra automatización, reproducibilidad, control de calidad, trazabilidad, despliegue declarativo y capacidad de detectar desviaciones operativas y estadísticas. El entorno es académico y depende de la continuidad de Codespaces y de los procesos externos. Las métricas, auditoría y ventana PSI en memoria se reinician con el proceso; solo el historial de disponibilidad dispone de persistencia SQLite. La monitorización por intervalos puede omitir interrupciones breves. La capacidad de escalado, seguridad, validación clínica independiente, seguimiento de calidad con etiquetas reales y cumplimiento regulatorio requieren trabajo adicional antes de cualquier uso real.
+
+La Fase III concluye con un demostrador funcional de MLOps y GitOps, con resultados medidos y evidencias reproducibles, sin pretender certificar un servicio clínico o productivo.
