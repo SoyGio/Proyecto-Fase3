@@ -15,6 +15,10 @@ jobs:
     name: Integracion continua
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v5
@@ -52,6 +56,16 @@ jobs:
           mkdir -p mlruns
           python scripts/registrar_mlflow.py
 
+      - name: Verificar calidad del candidato
+        run: |
+          python -m pytest pruebas/test_calidad_modelo.py -v
+
+      - name: Promover modelo aprobado
+        env:
+          GIT_COMMIT: ${{ github.sha }}
+        run: |
+          python scripts/promover_modelo.py
+
       - name: Ejecutar pruebas automatizadas
         run: |
           python -m pytest pruebas/ -v
@@ -69,4 +83,94 @@ jobs:
             modelo/metadatos_candidato.json
             modelo/validacion_candidato.json
             mlruns/
+            modelo/versiones/
+            config/modelo_activo.json
+            config/registro_modelos.json
           retention-days: 30
+
+      - name: Desplegar contenedor de prueba
+        run: |
+          docker run -d \
+            --name fase3-ci \
+            -p 8001:8000 \
+            proyecto-fase3:${{ github.sha }}
+
+      - name: Verificar servicio desplegado
+        run: |
+          curl --fail --retry 15 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            http://localhost:8001/health
+
+          echo
+
+          curl --fail \
+            http://localhost:8001/model/info
+
+          echo
+
+      - name: Verificar prediccion del modelo desplegado
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          from pathlib import Path
+          from sklearn.datasets import load_breast_cancer
+
+          version = json.loads(
+              Path("config/modelo_activo.json").read_text()
+          )["version"]
+
+          datos = load_breast_cancer()
+
+          payload = json.dumps({
+              "valores": datos.data[0].tolist()
+          }).encode()
+
+          solicitud = urllib.request.Request(
+              "http://localhost:8001/predict",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+
+          with urllib.request.urlopen(solicitud) as respuesta:
+              resultado = json.loads(respuesta.read())
+
+              assert respuesta.status == 200
+              assert resultado["version_modelo"] == version
+              assert resultado["prediccion"] in [0, 1]
+
+              print("HTTP:", respuesta.status)
+              print(json.dumps(resultado, indent=4))
+              print("DESPLIEGUE VALIDADO CORRECTAMENTE")
+          PY
+
+      - name: Publicar imagen versionada en GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGEN="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" --password-stdin
+
+          docker tag \
+            proyecto-fase3:${{ github.sha }} \
+            "$IMAGEN:${{ github.sha }}"
+
+          docker push "$IMAGEN:${{ github.sha }}"
+
+          echo "Imagen publicada:"
+          echo "$IMAGEN:${{ github.sha }}"
+
+      - name: Consultar logs del despliegue
+        if: always()
+        run: |
+          docker logs fase3-ci || true
+
+      - name: Limpiar entorno de prueba
+        if: always()
+        run: |
+          docker rm -f fase3-ci || true

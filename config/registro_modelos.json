@@ -6,5 +6,10 @@
     "v2": {
         "archivo": "modelo/versiones/v2/modelo.joblib",
         "sha256": "7b1c489c773c3e18d041cd1fddd05faf41c2b0f0ddf9a024a610706282e22994"
+    },
+    "v-20261129013058": {
+        "archivo": "modelo/versiones/v-20261129013058/modelo.joblib",
+        "sha256": "7b1c489c773c3e18d041cd1fddd05faf41c2b0f0ddf9a024a610706282e22994",
+        "git_commit": "local"
     }
 }
