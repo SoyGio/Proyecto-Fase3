@@ -1,5 +1,7 @@
 FROM python:3.11-slim
 
+LABEL org.opencontainers.image.source="https://github.com/SoyGio/Proyecto-Fase3"
+
 WORKDIR /app
 
 COPY requirements-lock.txt .
