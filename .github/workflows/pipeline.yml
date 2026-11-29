@@ -61,7 +61,7 @@ jobs:
           docker build -t proyecto-fase3:${{ github.sha }} .
 
       - name: Guardar artefactos
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: artefactos-modelo-${{ github.sha }}
           path: |
