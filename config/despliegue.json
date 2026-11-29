@@ -1,7 +1,7 @@
 {
     "entorno": "demostracion",
-    "imagen": "ghcr.io/soygio/proyecto-fase3@sha256:59e0494de7cf709703acc31d586fefedcc00bb01896db80bf46f43f7892a59fd",
-    "commit": "fa40aa688ff64f3bcee742cd6cb0ae053db71566",
+    "imagen": "ghcr.io/soygio/proyecto-fase3@sha256:a1429a1b07d2e089c258e70c019e8b00bf426472b9339febbd68c0e2a48dd263",
+    "commit": "4b6f562578855af078ed3be4c0aa3ba20a0c84f6",
     "contenedor": "fase3-gitops",
     "puerto_host": 8002,
     "puerto_contenedor": 8000,
