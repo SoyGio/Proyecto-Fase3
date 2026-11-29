@@ -1,0 +1,10 @@
+{
+    "entorno": "demostracion",
+    "imagen": "ghcr.io/soygio/proyecto-fase3@sha256:8d84a634e96648fa33e0f39eeb9c5cfc1f5708157a08ae51344f4896515ac4c9",
+    "commit": "fcee541a6945ea661c12e3bfb545bd4297b49c79",
+    "contenedor": "fase3-gitops",
+    "puerto_host": 8002,
+    "puerto_contenedor": 8000,
+    "endpoint_salud": "/health",
+    "intervalo_reconciliacion_segundos": 30
+}
