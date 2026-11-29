@@ -97,17 +97,32 @@ jobs:
 
       - name: Verificar servicio desplegado
         run: |
-          curl --fail --retry 15 \
-            --retry-connrefused \
-            --retry-delay 2 \
-            http://localhost:8001/health
+          echo "Esperando el inicio de FastAPI..."
 
-          echo
+          for intento in $(seq 1 30); do
+            if curl -fsS --connect-timeout 3 --max-time 5 http://localhost:8001/health; then
+              echo
+              echo "Servicio disponible"
+              curl --fail http://localhost:8001/model/info
+              echo
+              exit 0
+            fi
 
-          curl --fail \
-            http://localhost:8001/model/info
+            echo "Intento $intento de 30"
 
-          echo
+            if [ "$(docker inspect -f '{{.State.Running}}' fase3-ci)" != "true" ]; then
+              echo "El contenedor se ha detenido"
+              docker logs fase3-ci
+              exit 1
+            fi
+
+            sleep 3
+          done
+
+          echo "El servicio no inicio correctamente"
+          docker ps -a
+          docker logs fase3-ci
+          exit 1
 
       - name: Verificar prediccion del modelo desplegado
         run: |
