@@ -1,0 +1,33 @@
+{
+    "modelo": "regresion_logistica",
+    "fecha_entrenamiento": "2026-11-29T00:17:31.779944+00:00",
+    "dataset": "Breast Cancer Wisconsin",
+    "registros": 569,
+    "variables": 30,
+    "registros_entrenamiento": 455,
+    "registros_evaluacion": 114,
+    "semilla": 42,
+    "umbral": 0.5,
+    "clase_positiva": "Maligno",
+    "hiperparametros": {
+        "C": 0.1,
+        "max_iter": 2000
+    },
+    "metricas": {
+        "accuracy": 0.9824561403508771,
+        "precision_maligno": 1.0,
+        "recall_maligno": 0.9523809523809523,
+        "f1_maligno": 0.975609756097561,
+        "roc_auc": 0.9976851851851852,
+        "matriz_confusion": [
+            [
+                72,
+                0
+            ],
+            [
+                2,
+                40
+            ]
+        ]
+    }
+}

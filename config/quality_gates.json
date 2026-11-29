@@ -1,0 +1,7 @@
+{
+    "accuracy": 0.90,
+    "precision_maligno": 0.90,
+    "recall_maligno": 0.95,
+    "f1_maligno": 0.90,
+    "roc_auc": 0.95
+}

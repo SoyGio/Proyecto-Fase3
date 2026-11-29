@@ -1,0 +1,30 @@
+{
+    "modelo_aprobado": true,
+    "resultados": {
+        "accuracy": {
+            "valor": 0.9824561403508771,
+            "minimo": 0.9,
+            "cumple": true
+        },
+        "precision_maligno": {
+            "valor": 1.0,
+            "minimo": 0.9,
+            "cumple": true
+        },
+        "recall_maligno": {
+            "valor": 0.9523809523809523,
+            "minimo": 0.95,
+            "cumple": true
+        },
+        "f1_maligno": {
+            "valor": 0.975609756097561,
+            "minimo": 0.9,
+            "cumple": true
+        },
+        "roc_auc": {
+            "valor": 0.9976851851851852,
+            "minimo": 0.95,
+            "cumple": true
+        }
+    }
+}

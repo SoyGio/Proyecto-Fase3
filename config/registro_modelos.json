@@ -1,0 +1,10 @@
+{
+    "v1": {
+        "archivo": "modelo/versiones/v1/modelo.joblib",
+        "sha256": "6e5286b08d7dd4631031e1c64c48e37e8ba16512f61dd72fba6d46ccb6e91a98"
+    },
+    "v2": {
+        "archivo": "modelo/versiones/v2/modelo.joblib",
+        "sha256": "7b1c489c773c3e18d041cd1fddd05faf41c2b0f0ddf9a024a610706282e22994"
+    }
+}

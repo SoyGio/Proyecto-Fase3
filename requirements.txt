@@ -6,3 +6,4 @@ pandas
 joblib
 httpx
 pytest
+mlflow==2.22.0
